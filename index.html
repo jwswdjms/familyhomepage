@@ -61,7 +61,7 @@ a.login{text-decoration:none;display:inline-block;line-height:1.4}
 <header class="topbar">
   <span class="brand">우리 가족</span>
   <div class="actions">
-    <a class="login" href="family.html">family</a>
+    <a class="login" href="family(0).html">family</a>
     <!-- TODO: Supabase 로그인 연결 예정. 지금은 버튼만 있음 -->
     <button class="login" id="loginBtn" type="button">로그인</button>
   </div>
@@ -200,7 +200,7 @@ a.login{text-decoration:none;display:inline-block;line-height:1.4}
     // 관리자 여부: admins 테이블에 내 이메일이 있을 때만 true.
     // RLS 정책상 본인 이메일 행만 조회되므로, 다른 관리자 이메일은 노출되지 않습니다.
     const email = session.user.email.toLowerCase();
-    const { data, error } = await sb.from('admins').select('email').eq('email', email).maybeSingle();
+    const { data, error } = await sb.from('page_admins').select('email').eq('page', 'index').eq('email', email).maybeSingle();
     setLoggedIn(!error && !!data);
   });
 
