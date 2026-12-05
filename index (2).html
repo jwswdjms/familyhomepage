@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 가족 갤러리</title>
+<style>
+:root{--bg:#141110;--ink:#f3e9e0;--muted:#a89a90;--accent:#e08a6d;--panel:rgba(20,17,16,.55)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+
+/* 상단 바: 브랜드 + 로그인 버튼(오른쪽 상단) */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:linear-gradient(var(--panel),transparent)}
+.brand{font-family:"Noto Serif KR",serif;font-size:1.05rem;color:var(--ink);letter-spacing:.02em}
+.login{background:transparent;color:var(--ink);border:1px solid rgba(243,233,224,.5);border-radius:999px;padding:7px 16px;font:inherit;font-size:.9rem;cursor:pointer}
+.login:hover{border-color:var(--accent);color:var(--accent)}
+.actions{display:flex;gap:8px;align-items:center}
+a.login{text-decoration:none;display:inline-block;line-height:1.4}
+
+/* 풀스크린 갤러리 */
+.gallery{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.stage{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:64px 56px 96px}
+#photo{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45);transition:opacity .3s}
+#photo[hidden]{display:none}
+.empty{color:var(--muted);text-align:center;padding:24px}
+.empty[hidden]{display:none}
+.nav{position:fixed;top:50%;transform:translateY(-50%);background:var(--panel);color:var(--ink);border:none;width:44px;height:44px;border-radius:50%;font-size:1.4rem;cursor:pointer}
+.nav:hover{color:var(--accent)}
+.prev{left:10px}.next{right:10px}
+.caption{position:fixed;bottom:56px;left:0;right:0;text-align:center;color:var(--ink);font-size:.95rem;text-shadow:0 1px 4px rgba(0,0,0,.6);padding:0 16px}
+.counter{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:var(--muted);font-size:.85rem}
+
+/* 업로더: 로그인한 사람에게만 표시 (기본 숨김) */
+.uploader{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;justify-content:center;padding:10px;background:var(--panel)}
+.uploader[hidden]{display:none}
+.uploader label{color:var(--ink);border:1px dashed var(--accent);border-radius:999px;padding:7px 18px;cursor:pointer;font-size:.9rem}
+.uploader input{display:none}
+
+/* 로그인 창 */
+.modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.sheet{background:#1f1a18;border:1px solid #3a322e;border-radius:16px;padding:28px 24px;width:100%;max-width:340px;position:relative}
+.sheet h2{font-family:"Noto Serif KR",serif;font-size:1.2rem;margin:0 0 18px;text-align:center}
+.close{position:absolute;top:8px;right:12px;background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer}
+.email-form{display:flex;flex-direction:column;gap:10px}
+.email-form input{background:#141110;color:var(--ink);border:1px solid #3a322e;border-radius:8px;padding:11px 12px;font:inherit}
+.email-form input:focus{outline:none;border-color:var(--accent)}
+.email-form button{background:var(--accent);color:#141110;border:none;border-radius:8px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+.err{color:#ff8a80;font-size:.85rem;margin:0}
+.err[hidden]{display:none}
+
+@media (max-width:600px){
+  .stage{padding:60px 12px 110px}
+  .nav{width:38px;height:38px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="brand">우리 가족</span>
+  <div class="actions">
+    <a class="login" href="family.html">family</a>
+    <!-- TODO: Supabase 로그인 연결 예정. 지금은 버튼만 있음 -->
+    <button class="login" id="loginBtn" type="button">로그인</button>
+  </div>
+</header>
+
+<main class="gallery">
+  <div class="stage">
+    <img id="photo" alt="" hidden>
+    <p class="empty" id="empty">아직 등록된 사진이 없어요</p>
+  </div>
+</main>
+
+<button class="nav prev" id="prevBtn" type="button" aria-label="이전 사진">‹</button>
+<button class="nav next" id="nextBtn" type="button" aria-label="다음 사진">›</button>
+<p class="caption" id="caption"></p>
+<p class="counter" id="counter"></p>
+
+<!-- 로그인한 지정 사용자에게만 보이는 사진 업로드 영역 -->
+<section class="uploader" id="uploader" hidden>
+  <label>사진 추가
+    <input type="file" id="fileInput" accept="image/*" multiple>
+  </label>
+</section>
+
+<!-- 로그인 창 (버튼만 있고 실제 인증은 Supabase 연결 시 구현) -->
+<div class="modal" id="loginModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <button class="close" id="closeLogin" type="button" aria-label="닫기">×</button>
+    <h2 id="loginTitle">로그인</h2>
+    <!-- TODO: 이메일 로그인 연결 (Supabase Auth) -->
+    <form class="email-form" id="emailForm">
+      <input type="email" id="emailInput" placeholder="여기에 이메일을 쓰세요" autocomplete="email" required>
+      <input type="password" id="passwordInput" placeholder="비밀번호" autocomplete="current-password" required>
+      <p class="err" id="loginError" hidden></p>
+      <button type="submit">이메일로 로그인</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+  // Supabase 설정 (프로젝트 URL과 anon key는 Supabase 대시보드 Settings → API 에서 복사)
+  // anon key는 공개되어도 되는 키입니다. 비밀번호와 관리자 목록은 여기에 넣지 않습니다.
+  const SUPABASE_URL = 'https://여기에-프로젝트-URL.supabase.co';
+  const SUPABASE_ANON_KEY = '여기에-anon-key';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // 사진 목록. 지금은 브라우저 메모리에만 있고, 새로고침하면 사라집니다.
+  // TODO: Supabase Storage/DB에서 불러오기·저장하기로 교체 예정
+  const photos = [];
+  let index = 0;
+
+  const img = document.getElementById('photo');
+  const empty = document.getElementById('empty');
+  const caption = document.getElementById('caption');
+  const counter = document.getElementById('counter');
+
+  function render() {
+    if (photos.length === 0) {
+      img.hidden = true;
+      empty.hidden = false;
+      caption.textContent = '';
+      counter.textContent = '';
+      return;
+    }
+    index = (index + photos.length) % photos.length;
+    const p = photos[index];
+    img.src = p.src;
+    img.alt = p.title;
+    img.hidden = false;
+    empty.hidden = true;
+    caption.textContent = p.title;
+    counter.textContent = (index + 1) + ' / ' + photos.length;
+  }
+
+  function move(step) {
+    if (photos.length === 0) return;
+    index += step;
+    render();
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => move(-1));
+  document.getElementById('nextBtn').addEventListener('click', () => move(1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') move(-1);
+    if (e.key === 'ArrowRight') move(1);
+  });
+
+  // 업로더 표시 여부 (관리자일 때만 true)
+  function setLoggedIn(isAdmin) {
+    document.getElementById('uploader').hidden = !isAdmin;
+  }
+  window.setLoggedIn = setLoggedIn;
+  setLoggedIn(false);
+
+  // 로그인 창
+  const loginModal = document.getElementById('loginModal');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+  const emailInput = document.getElementById('emailInput');
+  const passwordInput = document.getElementById('passwordInput');
+  let signedIn = false;
+
+  loginBtn.addEventListener('click', () => {
+    if (signedIn) { sb.auth.signOut(); return; }
+    loginError.hidden = true;
+    loginModal.hidden = false;
+  });
+  document.getElementById('closeLogin').addEventListener('click', () => { loginModal.hidden = true; });
+  loginModal.addEventListener('click', e => { if (e.target === loginModal) loginModal.hidden = true; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') loginModal.hidden = true; });
+
+  // 이메일 + 비밀번호를 Supabase Auth에서 확인
+  document.getElementById('emailForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    loginError.hidden = true;
+    const { error } = await sb.auth.signInWithPassword({
+      email: emailInput.value.trim(),
+      password: passwordInput.value
+    });
+    if (error) {
+      loginError.textContent = '이메일 또는 비밀번호가 올바르지 않습니다.';
+      loginError.hidden = false;
+      return;
+    }
+    passwordInput.value = '';
+    loginModal.hidden = true;
+  });
+
+  // 로그인 상태 변화 감지 (새로고침 후 세션 복원 포함)
+  sb.auth.onAuthStateChange(async (_event, session) => {
+    signedIn = !!session;
+    loginBtn.textContent = signedIn ? '로그아웃' : '로그인';
+    if (!session) { setLoggedIn(false); return; }
+
+    // 관리자 여부: admins 테이블에 내 이메일이 있을 때만 true.
+    // RLS 정책상 본인 이메일 행만 조회되므로, 다른 관리자 이메일은 노출되지 않습니다.
+    const email = session.user.email.toLowerCase();
+    const { data, error } = await sb.from('admins').select('email').eq('email', email).maybeSingle();
+    setLoggedIn(!error && !!data);
+  });
+
+  // 사진 선택 시 갤러리에 추가 (지금은 미리보기용, 저장되지 않음)
+  document.getElementById('fileInput').addEventListener('change', e => {
+    const files = Array.from(e.target.files);
+    files.forEach(f => photos.push({ src: URL.createObjectURL(f), title: f.name }));
+    if (files.length) index = photos.length - files.length;
+    render();
+    e.target.value = '';
+  });
+
+  render();
+</script>
+</body>
+</html>
