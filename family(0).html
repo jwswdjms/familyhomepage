@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가족 선택 | 우리 가족</title>
+<style>
+:root{--bg:#141110;--card:#1f1a18;--ink:#f3e9e0;--muted:#a89a90;--accent:#e08a6d;--line:#3a322e;--soft:#2a2320}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",system-ui,sans-serif;line-height:1.7;min-height:100vh}
+a{color:inherit;text-decoration:none}
+
+.topbar{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:rgba(20,17,16,.9);backdrop-filter:blur(6px)}
+.brand{font-family:"Noto Serif KR",serif;font-size:1.05rem}
+.btn{background:transparent;color:var(--ink);border:1px solid rgba(243,233,224,.5);border-radius:999px;padding:7px 16px;font:inherit;font-size:.9rem}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+
+main{max-width:860px;margin:0 auto;padding:40px 16px 64px}
+h1{font-family:"Noto Serif KR",serif;font-size:clamp(1.8rem,5vw,2.4rem);color:var(--accent);margin:0 0 8px;text-align:center}
+.sub{color:var(--muted);text-align:center;margin:0 0 32px}
+
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px 16px;transition:border-color .2s,transform .2s}
+.choice:hover{border-color:var(--accent);transform:translateY(-2px)}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif KR",serif;font-size:1.4rem;margin-bottom:8px}
+.name{font-family:"Noto Serif KR",serif;font-size:1.2rem}
+.hint{color:var(--muted);font-size:.85rem}
+
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
+@media (max-width:600px){main{padding:28px 12px 48px}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">우리 가족</a>
+  <a class="btn" href="index.html">홈</a>
+</header>
+
+<main>
+  <h1>가족 선택</h1>
+  <p class="sub">보고 싶은 가족을 골라 주세요</p>
+
+  <nav class="grid">
+    <a class="choice" href="family(1).html">
+      <div class="avatar">아빠</div>
+      <span class="name">아빠</span>
+      <span class="hint">dad</span>
+    </a>
+    <a class="choice" href="family(2).html">
+      <div class="avatar">엄마</div>
+      <span class="name">엄마</span>
+      <span class="hint">mom</span>
+    </a>
+    <a class="choice" href="family(3).html">
+      <div class="avatar">나</div>
+      <span class="name">나</span>
+      <span class="hint">me</span>
+    </a>
+    <a class="choice" href="family(4).html">
+      <div class="avatar">동생</div>
+      <span class="name">동생</span>
+      <span class="hint">bro</span>
+    </a>
+  </nav>
+</main>
+
+<footer>© 우리 가족</footer>
+</body>
+</html>
